@@ -1,15 +1,17 @@
 import { Router } from "express";
+import { getUsers , getUser } from "../controllers/user.controller.js";
+import authorize from "../middleware/auth.middleware.js";
 
 const userRouter = Router()
 
-userRouter.get('/users',(req,res)=>res.send({title:'get all users'}))
+userRouter.get('/',getUsers)
 
-userRouter.get('/:id',(req,res)=>res.send({title:'get user detail'}))
+userRouter.get('/:id',authorize, getUser)
 
-userRouter.post('/',(req,res)=>res.send({title:'CREATE NEW users'}))
+userRouter.post('/',getUser)
 
-userRouter.get('/:id',(req,res)=>res.send({title:'UPDAE  users'}))
+userRouter.put('/:id',(req,res)=>res.send({title:'UPDATE  users'}))
 
-userRouter.get('/:id',(req,res)=>res.send({title:'DELETE users'}))
+userRouter.delete('/:id',(req,res)=>res.send({title:'DELETE users'}))
 
 export default userRouter;
