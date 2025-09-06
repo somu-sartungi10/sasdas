@@ -1,82 +1,95 @@
-import mongoose from "mongoose"
-const subscriptionSchema = new mongoose.Schema({
-    name:{
-        type: String,
-        required: [true,'Subscription name is required'],
-        trime : true,
-        minLength: 2,
-        maxLength: 100,
+import mongoose from "mongoose";
+
+const subscriptionSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Subscription name is required"],
+      trim: true,
+      minLength: 2,
+      maxLength: 100,
     },
-    price:{
-        type: Number,
-        required: [true, 'Subscription price is required'],
-        min: [0,'Price must be greater than 0'],
+    price: {
+      type: Number,
+      required: [true, "Subscription price is required"],
+      min: [0, "Price must be greater than 0"],
     },
     currency: {
-        type: String,
-        enum:['USD', 'EUR', 'GBP'],
-        default:'USD'
+      type: String,
+      enum: ["USD", "EUR", "GBP"],
+      default: "USD",
     },
-    category :{
-        type : String,
-        enum : ['sports', 'news', 'entertainment', 'lifestyle', 'tech','finance'],
-        required : true,
+    category: {
+      type: String,
+      enum: [
+        "sports",
+        "news",
+        "entertainment",
+        "lifestyle",
+        "tech",
+        "finance",
+      ],
+      required: true,
     },
-    paymentMethod:{
-        type:String,
-        required: true,
-        trim: true,
+    paymentMethod: {
+      type: String,
+      required: true,
+      trim: true,
     },
-    status:{
-        type: String,
-        enum:['active','cancelled','expired'],
-        default: 'active',
+    status: {
+      type: String,
+      enum: ["active", "cancelled", "expired"],
+      default: "active",
     },
-    starDate: {
-        type: Date,
-        required: true,
-        validate:{
-            validator:(value)=>value <= new Date(),
-            message: 'Start date must be in the past',
-        }
+    startDate: {
+      type: Date,
+      required: true,
+      validate: {
+        validator: (value) => value <= new Date(),
+        message: "Start date must be in the past",
+      },
     },
-    renewalDate:{
-        type:Date,
-        required:true,
-        validate:{
-            validator:function (value) {
-                return value > this.startDate;
-            },
-              message: 'Renewal date must be after the start date',
-        }
+    renewalDate: {
+      type: Date,
+      // ❌ don’t make it required, let pre-save generate it if missing
     },
-    user:{
-        type:mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
-        index:true
-    }
-},{timestamps:true});
+    frequency: {
+      type: String,
+      enum: ["daily", "weekly", "monthly", "yearly"],
+      required: true,
+    },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
 
+// Auto-calculate renewal date if missing
+subscriptionSchema.pre("save", function (next) {
+  if (!this.renewalDate && this.startDate && this.frequency) {
+    const renewalPeriods = {
+      daily: 1,
+      weekly: 7,
+      monthly: 30,
+      yearly: 365,
+    };
 
-//Auto-calculate renewal date if missing
+    this.renewalDate = new Date(this.startDate);
+    this.renewalDate.setDate(
+      this.renewalDate.getDate() + renewalPeriods[this.frequency]
+    );
+  }
 
-subscriptionSchema.pre('save',function(next){
-    if(!this.renewalDate){
-        const renewalPeriods = {
-            daily:1,
-            weekly:7,
-            montly:30,
-            yearly:365,
-        };
-        this.renewalDate = new Date(this.starDate);
-        this.renewalDate.setDate(this.renewalDate.getDate()+ renewalPeriods[this.frequency]);
+  if (this.renewalDate && this.renewalDate < new Date()) {
+    this.status = "expired";
+  }
 
-    }
+  next();
+});
 
-    if(this.renewalDate < new Date()){
-        this.status = 'expired';
-    }
-
-    next()
-})
+const Subscription = mongoose.model("Subscription", subscriptionSchema);
+export default Subscription;
